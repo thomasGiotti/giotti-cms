@@ -87,11 +87,13 @@ Prérequis : Astro ≥ 7, Node ≥ 22.18, un adapter serveur (`@astrojs/vercel` 
 
 ### 1.1 Ajouter le paquet
 
-Le paquet est privé. On le copie dans le dépôt du site, comme espace de travail npm :
+Le paquet est un dépôt git indépendant. On l'intègre comme sous-module dans chaque site :
 
 ```bash
-mkdir -p packages && cp -R ../kalon-nodoz/packages/giotti-cms packages/
+git submodule add https://github.com/thomasGiotti/giotti-cms.git packages/giotti-cms
 ```
+
+Puis dans `package.json` du site :
 
 ```jsonc
 // package.json du site
@@ -106,6 +108,15 @@ mkdir -p packages && cp -R ../kalon-nodoz/packages/giotti-cms packages/
 npm install @astrojs/vercel @astrojs/react react react-dom
 npm install
 ```
+
+**Mettre à jour le CMS** dans un site existant :
+
+```bash
+git submodule update --remote packages/giotti-cms
+git add packages/giotti-cms && git commit -m "chore: update giotti-cms"
+```
+
+**Vercel** : avec un dépôt `giotti-cms` public, les sous-modules sont clonés automatiquement. Avec un dépôt privé, activez *Clone submodules* dans les settings du projet Vercel et ajoutez la clé de déploiement fournie au dépôt `giotti-cms`.
 
 `@astrojs/react` est ajouté automatiquement par le CMS si le site ne l'a pas déjà dans ses intégrations.
 
