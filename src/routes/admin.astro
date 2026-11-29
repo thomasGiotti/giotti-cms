@@ -1,0 +1,72 @@
+---
+import AdminLayout from "./AdminLayout.astro";
+import { requireAdmin } from "../auth/index.ts";
+import { config, getEnv } from "../runtime.ts";
+
+export const prerender = false;
+
+if (Astro.request.method !== "GET") return new Response(null, { status: 405, headers: { allow: "GET" } });
+
+const session = await requireAdmin(Astro);
+if (session instanceof Response) return session;
+
+const env = await getEnv();
+const pages = Object.values(config.pages).filter((page) => page.url && !page.url.includes("["));
+---
+
+<AdminLayout title="Administration" csrfToken={session.csrfToken}>
+  <div class="cms-bar">
+    <h1>Contenu du site</h1>
+    <form method="post" action="/auth/logout" class="inline">
+      <input type="hidden" name="csrf" value={session.csrfToken} />
+      <button type="submit" class="ghost">Se déconnecter</button>
+    </form>
+  </div>
+  <p class="muted">
+    {env.github ? `Publication sur ${env.github.repo} (branche ${env.github.branch}).` : "Mode local : les modifications sont écrites dans les fichiers du projet."}
+  </p>
+
+  <section class="card">
+    <p>Modifiez les textes et les photos directement sur les pages du site, puis publiez en une fois.</p>
+    <div class="row"><a href="/admin/edit" class="button">Modifier le site</a></div>
+  </section>
+
+  {
+    config.tools.length > 0 && (
+      <>
+        <h2>Outils</h2>
+        <section class="card">
+          {config.tools.map((tool) => (
+            <div class="row">
+              <span>
+                <strong>{tool.label}</strong>
+                {tool.description && (
+                  <>
+                    <br />
+                    <span class="muted">{tool.description}</span>
+                  </>
+                )}
+              </span>
+              <span class="spacer" />
+              <a href={tool.href}>Ouvrir</a>
+            </div>
+          ))}
+        </section>
+      </>
+    )
+  }
+
+  <h2>Aller directement à une page</h2>
+  <section class="card">
+    {
+      pages.map((page) => (
+        <div class="row">
+          <strong>{page.label}</strong>
+          <span class="spacer" />
+          <a href={page.url} class="muted">voir</a>
+          <a href={`/admin/edit?path=${encodeURIComponent(page.url!)}`}>Modifier</a>
+        </div>
+      ))
+    }
+  </section>
+</AdminLayout>

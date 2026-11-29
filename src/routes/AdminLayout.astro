@@ -1,0 +1,48 @@
+---
+interface Props {
+  title: string;
+  csrfToken?: string;
+}
+
+const { title, csrfToken } = Astro.props;
+const nonce = Astro.locals.cmsNonce;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    {csrfToken && <meta name="cms-csrf" content={csrfToken} />}
+    <title>{title} — CMS</title>
+    <style is:inline nonce={nonce}>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; }
+      body { margin: 0; background: #f4f4f2; color: #222; }
+      .cms { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
+      .cms-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      h1 { font-size: 1.4rem; margin: 0 0 24px; }
+      h2 { font-size: 1.1rem; margin: 32px 0 12px; }
+      .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+      label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+      input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid #bbb; border-radius: 6px; }
+      button { font: inherit; padding: 9px 16px; border-radius: 6px; border: 1px solid #222; background: #222; color: #fff; cursor: pointer; }
+      button.ghost { background: transparent; color: #222; }
+      a.button { display: inline-block; padding: 9px 16px; border-radius: 6px; background: #222; color: #fff; text-decoration: none; }
+      button:disabled { opacity: .5; cursor: progress; }
+      .row { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+      .error { color: #a1271b; }
+      .ok { color: #1f6b35; }
+      .muted { color: #666; font-size: .85rem; }
+      form.inline { display: inline; }
+      .spaced { margin-top: 16px; }
+      .spacer { flex: 1; }
+      .card .row:first-child { margin-top: 0; }
+    </style>
+  </head>
+  <body>
+    <main class="cms">
+      <slot />
+    </main>
+  </body>
+</html>

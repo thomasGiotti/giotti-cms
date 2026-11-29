@@ -1,0 +1,65 @@
+/* Editing affordances inside the canvas. Kept minimal so the page looks like the real site. */
+.gcms-block { display: contents; }
+
+[data-gcms-field] {
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  border-radius: 2px;
+  transition: outline-color 0.15s;
+  cursor: text;
+}
+[data-gcms-field]:hover { outline-color: rgba(59, 130, 246, 0.6); }
+[data-gcms-field]:focus { outline: 2px solid rgb(59, 130, 246); }
+[data-gcms-field]:empty::before { content: attr(data-placeholder); opacity: 0.4; }
+
+.gcms-format {
+  position: fixed;
+  z-index: 2147483000;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #111;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  font: 13px/1.2 system-ui, sans-serif;
+  color: #fff;
+}
+.gcms-format button {
+  min-width: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gcms-format button:hover { background: rgba(255, 255, 255, 0.15); }
+.gcms-format form { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; max-width: 320px; }
+.gcms-format input { width: 200px; padding: 6px 8px; border: 0; border-radius: 6px; font: inherit; }
+.gcms-format p { width: 100%; margin: 4px 0 0; color: #fca5a5; }
+
+/* Blocks: hover and selection outline the block's own elements (the wrapper has no box). */
+.gcms-block:hover > * { outline: 1px dashed rgba(59, 130, 246, 0.35); outline-offset: -1px; }
+.gcms-block.is-selected > * { outline: 2px solid rgba(59, 130, 246, 0.8); outline-offset: -2px; }
+
+[data-gcms-image] { cursor: pointer; }
+img[data-gcms-image]:hover { filter: brightness(0.9); outline: 2px solid rgb(59, 130, 246); outline-offset: -2px; }
+img[data-gcms-busy] { opacity: 0.5; }
+.gcms-image-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 180px;
+  border: 2px dashed rgba(59, 130, 246, 0.6);
+  background: rgba(59, 130, 246, 0.06);
+  color: rgb(37, 99, 235);
+  font: 600 14px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.gcms-empty { padding: 120px 24px; text-align: center; font: 16px/1.4 system-ui, sans-serif; color: #666; }
+
+.gcms-linkpop { flex-direction: column; align-items: stretch; padding: 8px 10px; }
+.gcms-linkpop label { display: flex; gap: 8px; align-items: center; }

@@ -1,0 +1,36 @@
+---
+/**
+ * Public renderer: <BlocksRenderer page="accueil" />. Validates the page against the block
+ * registry (an invalid file fails the build) and renders each block as static HTML, without JS.
+ */
+import registry from "virtual:giotti-cms/blocks";
+import { BlockView } from "./BlockView.tsx";
+import { pageSchema } from "./define.ts";
+import { imageRefs, withPictures } from "./images.ts";
+import { RegionRoot } from "./RegionRoot.tsx";
+import { knownImages, picturesFor } from "../server/images.ts";
+import { pageContent, siteContext } from "../server/site-data.ts";
+
+interface Props {
+  /** Id of the page in the CMS config. */
+  page: string;
+  /** Language of the page (option `locales`). Default: the site's default language. */
+  locale?: string;
+}
+
+const { page: id, locale } = Astro.props;
+const source = locale ? `la page « ${id} » (${locale})` : `la page « ${id} »`;
+const parsed = pageSchema(registry).safeParse(pageContent(id, locale));
+if (!parsed.success) {
+  const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n  ");
+  throw new Error(`[giotti-cms] Contenu invalide dans ${source} :\n  ${issues}`);
+}
+const missing = [...imageRefs(parsed.data)].filter((src) => !knownImages.has(src));
+if (missing.length) throw new Error(`[giotti-cms] Images introuvables dans ${source} : ${missing.join(", ")}`);
+
+const content = withPictures(parsed.data, await picturesFor(parsed.data));
+const route = { page: id, path: Astro.url.pathname.replace(/\/$/, "") || "/", params: Astro.params as Record<string, string> };
+const site = await siteContext(route, locale);
+---
+
+{content.blocks.map((block) => <RegionRoot component={BlockView} site={site} props={{ page: id, block }} />)}

@@ -1,0 +1,35 @@
+{
+  "name": "@giotti/cms",
+  "version": "0.1.0",
+  "description": "Mini-CMS Giotti Studio : édition visuelle, contenu en fichiers, publication via GitHub.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/blocks/define.ts",
+    "./blocks": "./src/blocks/index.ts",
+    "./blocks/defaults": "./src/blocks/defaults/index.ts",
+    "./BlocksRenderer.astro": "./src/blocks/BlocksRenderer.astro",
+    "./Region.astro": "./src/blocks/Region.astro",
+    "./auth": "./src/auth/index.ts",
+    "./data": "./src/data/index.ts",
+    "./images": "./src/server/images.ts",
+    "./tools/server": "./src/tools/server.ts",
+    "./tools/client": "./src/tools/client.ts",
+    "./i18n": "./src/i18n-server.ts"
+  },
+  "bin": {
+    "giotti-cms-hash": "./bin/hash-password.mjs"
+  },
+  "peerDependencies": {
+    "@astrojs/react": "^5.0.0 || ^6.0.0 || ^7.0.0",
+    "astro": "^7.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "153.0.0",
+    "iron-session": "^9.0.1",
+    "puppeteer-core": "25.11.0"
+  }
+}

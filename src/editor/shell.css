@@ -1,0 +1,159 @@
+html, body { margin: 0; height: 100%; }
+body { background: #e7e5e0; font: 14px/1.4 system-ui, sans-serif; color: #1c1c1c; }
+
+.gcms-shell { display: flex; flex-direction: column; height: 100vh; }
+
+.gcms-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #111;
+  color: #fff;
+  flex-wrap: wrap;
+}
+.gcms-toolbar a { color: #d4d4d4; text-decoration: none; }
+.gcms-toolbar a:hover { color: #fff; }
+.gcms-spacer { flex: 1; }
+.gcms-status { color: #a3a3a3; font-size: 13px; }
+.gcms-status.is-dirty { color: #fcd34d; }
+
+.gcms-shell button {
+  font: inherit;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.gcms-shell button.primary { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+.gcms-shell button.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.gcms-shell button:disabled { opacity: 0.4; cursor: default; }
+
+.gcms-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #fef3c7;
+  border-bottom: 1px solid #f59e0b;
+}
+.gcms-banner p { margin: 0; flex: 1 1 320px; }
+.gcms-banner button { border-color: #92400e; color: #1c1c1c; }
+.gcms-banner.is-error { background: #fee2e2; border-color: #ef4444; }
+.gcms-banner ul { margin: 0; padding-left: 18px; width: 100%; max-height: 30vh; overflow: auto; }
+
+.gcms-group { display: inline-flex; gap: 2px; }
+.gcms-group button { padding: 6px 10px; }
+.gcms-shell .gcms-toolbar button[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
+.gcms-issues { color: #fca5a5; font-size: 13px; }
+
+.gcms-main { flex: 1; display: flex; min-height: 0; }
+.gcms-stage { flex: 1; display: flex; justify-content: center; overflow: auto; min-width: 0; }
+.gcms-frame { width: 100%; height: 100%; border: 0; background: #fff; transition: width 0.2s; }
+.gcms-frame[data-device="tablet"] { width: 820px; flex: none; box-shadow: 0 0 0 1px #c9c6bf, 0 10px 40px rgba(0, 0, 0, 0.12); }
+.gcms-frame[data-device="mobile"] { width: 390px; flex: none; box-shadow: 0 0 0 1px #c9c6bf, 0 10px 40px rgba(0, 0, 0, 0.12); }
+
+/* Side panel */
+.gcms-side { width: 340px; flex: none; overflow-y: auto; background: #fafaf9; border-left: 1px solid #d6d3cd; }
+.gcms-side h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: #57534e; }
+.gcms-side section { padding: 14px; border-bottom: 1px solid #e7e5e0; }
+.gcms-side section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.gcms-side button { border-color: #c9c6bf; padding: 5px 10px; background: #fff; }
+.gcms-side button:hover:not(:disabled) { border-color: #78716c; }
+.gcms-side button.danger { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+.gcms-hint { margin: 4px 0; color: #78716c; font-size: 12px; }
+
+.gcms-outline ol { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.gcms-outline-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #e7e5e0;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+}
+.gcms-outline-item:hover { border-color: #a8a29e; }
+.gcms-outline-item.is-selected { border-color: rgb(59, 130, 246); box-shadow: 0 0 0 1px rgb(59, 130, 246); }
+.gcms-outline-item.is-dragged { opacity: 0.4; }
+.gcms-outline-item.drop-before::before,
+.gcms-outline-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgb(59, 130, 246);
+  border-radius: 2px;
+}
+.gcms-outline-item.drop-before::before { top: -4px; }
+.gcms-outline-item.drop-after::after { bottom: -4px; }
+.gcms-grip { color: #a8a29e; cursor: grab; letter-spacing: -2px; }
+.gcms-outline-text { display: grid; min-width: 0; flex: 1; }
+.gcms-outline-text small { color: #78716c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gcms-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; flex: none; }
+
+.gcms-addblock { position: relative; }
+.gcms-addblock ul { list-style: none; margin: 6px 0 0; padding: 6px; display: grid; gap: 4px; background: #fff; border: 1px solid #d6d3cd; border-radius: 8px; }
+.gcms-addblock ul button { width: 100%; text-align: left; }
+
+.gcms-panel-actions { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.gcms-field { display: grid; gap: 4px; margin-bottom: 12px; }
+.gcms-field label, .gcms-field-head > span { font-size: 12px; font-weight: 600; color: #44403c; }
+.gcms-field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gcms-side input, .gcms-side textarea, .gcms-side select {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #c9c6bf;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+}
+.gcms-side textarea { resize: vertical; }
+.gcms-side input:focus, .gcms-side textarea:focus, .gcms-side select:focus { outline: 2px solid rgb(59, 130, 246); outline-offset: -1px; }
+.gcms-problem { color: #b91c1c; font-size: 12px; }
+.gcms-shell button.gcms-link { border: 0; padding: 0; background: none; color: #2563eb; font-size: 12px; text-decoration: underline; }
+.gcms-shell button.gcms-add { display: block; margin: 0 0 8px; border-style: dashed; color: #57534e; font-size: 12px; }
+
+.gcms-image { display: flex; align-items: center; gap: 10px; }
+.gcms-image img, .gcms-image .gcms-image-empty { width: 96px; height: 64px; object-fit: cover; border-radius: 4px; background: #e7e5e0; flex: none; }
+.gcms-image .gcms-image-empty { display: grid; place-items: center; font-size: 11px; color: #78716c; }
+
+.gcms-list { margin: 0 0 12px; padding: 8px; border: 1px solid #e7e5e0; border-radius: 8px; }
+.gcms-list legend { padding: 0 4px; font-size: 12px; font-weight: 600; color: #44403c; }
+.gcms-item { margin-bottom: 6px; background: #fff; border: 1px solid #e7e5e0; border-radius: 6px; }
+.gcms-item > summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; cursor: pointer; font-size: 13px; }
+.gcms-item > summary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gcms-item[open] > summary { border-bottom: 1px solid #e7e5e0; }
+.gcms-item > :not(summary) { margin-left: 8px; margin-right: 8px; }
+.gcms-item > :nth-child(2) { margin-top: 8px; }
+.gcms-item-actions { display: inline-flex; gap: 2px; flex: none; }
+.gcms-shell .gcms-item-actions button { padding: 1px 7px; }
+
+/* Field types of data forms */
+.gcms-number { display: flex; align-items: center; gap: 6px; }
+.gcms-side .gcms-number input { max-width: 140px; }
+.gcms-field label.gcms-check { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.gcms-side .gcms-check input { width: auto; margin: 0; }
+.gcms-fieldgroup { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #e7e5e0; border-radius: 8px; }
+.gcms-fieldgroup legend { padding: 0 4px; font-size: 12px; font-weight: 600; color: #44403c; }
+
+/* Data forms (/admin/data/…): the side panel's fields, in a centered column */
+.gcms-data { flex: 1; overflow-y: auto; }
+.gcms-side.gcms-data-form { width: auto; max-width: 760px; margin: 24px auto 80px; overflow: visible; border: 1px solid #d6d3cd; border-radius: 10px; }
+.gcms-data-form section > p { margin: 0 0 14px; }
+
+/* Page picker and site data list */
+.gcms-pagepick select { font: inherit; max-width: 280px; padding: 5px 8px; border-radius: 6px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
+.gcms-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gcms-datalist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gcms-side .gcms-datalist button { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 2px 8px; padding: 8px 10px; }
+.gcms-datalist small { grid-column: 1; color: #78716c; }
+.gcms-datalist .gcms-dot { grid-column: 2; grid-row: 1 / span 2; align-self: center; }

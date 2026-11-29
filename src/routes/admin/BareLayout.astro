@@ -1,0 +1,16 @@
+---
+/** Default editor layout when the host does not pass `layout`. Hosts should pass their own. */
+const { title } = Astro.props as { title?: string };
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ?? "Aperçu"}</title>
+  </head>
+  <body>
+    <main><slot /></main>
+  </body>
+</html>

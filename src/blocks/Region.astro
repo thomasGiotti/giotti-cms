@@ -1,0 +1,24 @@
+---
+/**
+ * Renders a site component (header, footer…) as static HTML, with the site data and the route:
+ * <Region component={SiteHeader} overlay />. Extra props go to the component.
+ */
+import type { ComponentType } from "react";
+import { RegionRoot } from "./RegionRoot.tsx";
+import { siteContext } from "../server/site-data.ts";
+
+interface Props {
+  component: ComponentType<any>;
+  /** Id of the page in the CMS config, when known. */
+  page?: string;
+  /** Language of the page (option `locales`). Default: the site's default language. */
+  locale?: string;
+  [prop: string]: unknown;
+}
+
+const { component, page, locale, ...props } = Astro.props;
+const route = { page, path: Astro.url.pathname.replace(/\/$/, "") || "/", params: Astro.params as Record<string, string> };
+const site = await siteContext(route, locale);
+---
+
+<RegionRoot component={component} site={site} props={props} />

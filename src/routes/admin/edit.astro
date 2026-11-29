@@ -1,0 +1,119 @@
+---
+import blocks from "virtual:giotti-cms/blocks";
+import data from "virtual:giotti-cms/data";
+import AdminLayout from "../AdminLayout.astro";
+import { requireAdmin } from "../../auth/index.ts";
+import { pageSchema, type PageContent } from "../../blocks/define.ts";
+import { localeFile, localize, localizePage } from "../../i18n.ts";
+import { config, getEnv, getStore } from "../../runtime.ts";
+import { issuesOf, readData, readPage } from "../../server/content.ts";
+import { picturesFor } from "../../server/images.ts";
+import { resolveRoute } from "../../editor/routes.ts";
+import ShellApp, { type ShellData } from "../../editor/shell.tsx";
+
+export const prerender = false;
+
+if (Astro.request.method !== "GET") return new Response(null, { status: 405, headers: { allow: "GET" } });
+const session = await requireAdmin(Astro);
+if (session instanceof Response) return session;
+
+// Every file of the site: the editor keeps a single draft and can show any page.
+const store = await getStore();
+const schema = pageSchema(blocks);
+const files = await Promise.all([
+  ...Object.keys(config.pages).map(async (id) => {
+    const { page, content, sha } = await readPage(store, config, id);
+    return { key: `page:${id}`, file: page.file, sha, result: schema.safeParse(content) };
+  }),
+  ...Object.keys(data).map(async (id) => {
+    const { entry, content, sha } = await readData(store, config, data, id);
+    return { key: `data:${id}`, file: entry.file, sha, result: entry.schema.safeParse(content) };
+  }),
+]);
+
+// The same files in every other language: the default-language content with the translated texts
+// laid over it (src/content/<locale>/…). A file not translated yet shows the default language.
+const others = config.locales.all.filter((l) => l !== config.locales.default);
+const translations = (
+  await Promise.all(
+    files.flatMap((f) =>
+      !f.result.success
+        ? []
+        : others.map(async (locale) => {
+            const path = localeFile(f.file, locale, config.locales);
+            const stored = await store.read(path);
+            let texts: unknown;
+            try {
+              texts = stored ? JSON.parse(stored.content) : undefined;
+            } catch {
+              texts = undefined;
+            }
+            const [kind, id] = f.key.split(":");
+            const localized =
+              kind === "page"
+                ? localizePage(blocks, f.result.data as PageContent, texts)
+                : localize(data[id].schema, f.result.data, texts);
+            const schemaOf = kind === "page" ? schema : data[id].schema;
+            return { key: `${f.key}@${locale}`, file: path, sha: stored?.sha ?? "", result: schemaOf.safeParse(localized) };
+          }),
+    ),
+  )
+);
+const invalid = [...files, ...translations].filter((f) => !f.result.success);
+
+let props: ShellData | undefined;
+if (!invalid.length) {
+  const docs = Object.fromEntries([...files, ...translations].map((f) => [f.key, { content: f.result.data, sha: f.sha }])) as ShellData["docs"];
+  const first = Object.entries(config.pages).find(([, p]) => p.url && !p.url.includes("["));
+  const route = resolveRoute(Astro.url.searchParams.get("path") ?? "", config.pages, config.locales) ?? { page: first?.[0], path: first?.[1].url ?? "/", params: {} };
+  const env = await getEnv();
+  props = {
+    docs,
+    pages: config.pages,
+    route,
+    pictures: await picturesFor(Object.values(docs).map((d) => d.content)),
+    csrf: session.csrfToken,
+    target: env.github ? `${env.github.repo} (${env.github.branch})` : null,
+    limits: { imagesDir: config.imagesDir, maxBytes: config.maxImageBytes },
+    structure: config.structure,
+    locales: config.locales,
+  };
+} else {
+  Astro.response.status = 500;
+}
+---
+
+{
+  props ? (
+    <html lang="fr">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Modifier le site — CMS</title>
+      </head>
+      <body>
+        {/* Props are serialized by Astro into an escaped attribute, never into raw HTML. */}
+        <ShellApp client:only="react" data={props} />
+      </body>
+    </html>
+  ) : (
+    <AdminLayout title="Contenu invalide">
+      <h1>Des fichiers de contenu ne respectent pas leur schéma</h1>
+      {invalid.map((f) => (
+        <>
+          <p class="muted">{f.file}</p>
+          <ul>
+            {!f.result.success &&
+              issuesOf(f.result.error).map((i) => (
+                <li>
+                  {i.path} : {i.message}
+                </li>
+              ))}
+          </ul>
+        </>
+      ))}
+      <p><a href="/admin">← Retour</a></p>
+    </AdminLayout>
+  )
+}

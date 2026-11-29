@@ -1,0 +1,19 @@
+---
+import Layout from "virtual:giotti-cms/layout";
+// Side-effect imports: put the CSS of the site's blocks and frame, and the editor-only CSS, on this page.
+import "virtual:giotti-cms/blocks";
+import "virtual:giotti-cms/frame";
+import "virtual:giotti-cms/editor-styles";
+import CanvasApp from "../../editor/canvas.tsx";
+import { requireAdmin } from "../../auth/index.ts";
+
+export const prerender = false;
+
+if (Astro.request.method !== "GET") return new Response(null, { status: 405, headers: { allow: "GET" } });
+const session = await requireAdmin(Astro);
+if (session instanceof Response) return session;
+---
+
+<Layout title="Aperçu">
+  <CanvasApp client:only="react" />
+</Layout>
