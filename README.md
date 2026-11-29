@@ -3,100 +3,40 @@
 Mini-CMS de Giotti Studio pour les sites Astro.
 
 - **Édition visuelle** : le client modifie la vraie page, en place (textes, textes riches, images, blocs).
-- **Pas de base de données** : le contenu est un fichier JSON par page dans `src/content/`, les images vont dans `src/assets/cms/`.
-- **Publication = un commit GitHub** : Vercel redéploie, et le site public reste 100 % statique, sans JavaScript ajouté.
+- **Pas de base de données** : le contenu est un fichier JSON par page dans `src/content/`, les images dans `src/assets/cms/`.
+- **Publication = un commit GitHub** : Vercel redéploie, le site public reste 100 % statique.
 
 Seules `/admin`, `/auth/*` et `/api/cms/*` tournent en fonctions serveur.
 
 Pour aller plus loin :
-- [docs/securite.md](docs/securite.md) : checklist de mise en production et limitation de requêtes (Vercel, Cloudflare).
-- [docs/auth-oauth.md](docs/auth-oauth.md) : remplacer l'identifiant / mot de passe par une connexion OAuth.
+- [docs/securite.md](docs/securite.md) : checklist de mise en production et limitation de requêtes.
+- [docs/auth-oauth.md](docs/auth-oauth.md) : remplacer identifiant/mot de passe par OAuth.
 
 ---
 
-## Démarrage rapide : ce qu'il faut faire pour que ça marche
+## Prérequis
 
-### A. En local (2 minutes)
-
-```bash
-npm install
-npm run dev                 # http://localhost:4322/admin → admin / admin
-```
-
-Rien à configurer : sans variables d'environnement, « Publier » écrit directement dans les fichiers du projet. Pour annuler un test : `git checkout src/content && rm -rf src/assets/cms`.
-
-### B. En ligne, sur un site déjà branché (cas de Kalon Nodoz)
-
-Le code est prêt. Il reste à créer le dépôt, les secrets et le projet Vercel, dans cet ordre :
-
-1. **Dépôt GitHub** : créez un dépôt **privé**, puis poussez le code.
-   ```bash
-   git remote add origin git@github.com:<proprietaire>/<depot>.git
-   git push -u origin cms
-   ```
-   Une fois la branche `cms` validée, fusionnez-la dans `main` : c'est `main` que Vercel déploiera en production.
-2. **Mot de passe** : générez le hash, puis gardez le mot de passe en clair dans un gestionnaire de mots de passe.
-   ```bash
-   npm run cms:hash            # → ADMIN_PASSWORD_HASH=scrypt:…
-   ```
-3. **Secret de session** :
-   ```bash
-   openssl rand -base64 48     # → SESSION_SECRET
-   ```
-4. **Token GitHub** : un token fine-grained, limité à ce dépôt, avec la seule permission *Contents : Read and write* ([§ 3.2](#32-créer-le-token-github)).
-5. **Projet Vercel** : *Add New → Project*, puis importez le dépôt. Le framework Astro est détecté tout seul.
-6. **Variables d'environnement** : dans *Settings → Environment Variables*, cochez **Production** uniquement :
-
-   | Variable | Valeur |
-   | --- | --- |
-   | `ADMIN_USER` | l'identifiant du client, ex. `marie` |
-   | `ADMIN_PASSWORD_HASH` | le résultat de l'étape 2 (cocher *Sensitive*) |
-   | `SESSION_SECRET` | le résultat de l'étape 3 (cocher *Sensitive*) |
-   | `GITHUB_TOKEN` | le token de l'étape 4 (cocher *Sensitive*) |
-   | `GITHUB_REPO` | `<proprietaire>/<depot>` |
-   | `CMS_BRANCH` | `main`, la branche de production de Vercel |
-
-7. **Déployer** : *Deployments → Redeploy*. Si une variable manque ou est trop faible, le build échoue et indique laquelle.
-8. **Pare-feu** : ajoutez la règle de limitation de requêtes. Sur Hobby, une seule règle suffit ([docs/securite.md](docs/securite.md#vercel--plan-hobby)).
-9. **Tester** :
-   - ouvrez `https://<site>/admin` et connectez-vous ;
-   - modifiez un texte, puis cliquez sur « Publier » ;
-   - un commit `cms: publication…` doit apparaître sur GitHub, et le site doit être à jour une à deux minutes plus tard.
-10. **Vérifier** : déroulez la checklist de [docs/securite.md](docs/securite.md#1-checklist-de-mise-en-production).
-
-Si ça ne marche pas :
-
-| Symptôme | Cause probable |
+| Condition | Détail |
 | --- | --- |
-| Le build Vercel échoue : « Configuration CMS invalide » | Une variable manque ou est faible. Le message dit laquelle. |
-| `/admin` affiche « CMS indisponible » (503) | Les variables ne sont pas définies pour cet environnement (une Preview, par exemple), ou le projet n'a pas été redéployé après leur ajout. |
-| « Identifiant ou mot de passe incorrect » avec les bons identifiants | Le hash ne correspond pas au mot de passe. Regénérez-le, puis vérifiez qu'il a été collé en entier, sans espace ni guillemet. |
-| L'éditeur ne s'ouvre pas, ou la publication échoue avec « Erreur interne » ou « Contenu introuvable » | Le token a expiré, ou n'a pas accès au dépôt, ou n'a pas *Contents : write*, ou `GITHUB_REPO` ou `CMS_BRANCH` est faux, ou la branche est protégée. Le détail est dans les logs Vercel (*Logs*, filtre `giotti-cms`). |
-| « Le contenu a été modifié entre-temps » | Quelqu'un a publié depuis l'ouverture de l'éditeur. Rechargez la page : le brouillon est proposé à la restauration. |
-| La publication est faite mais le site n'a pas changé | Le déploiement Vercel est en cours ou a échoué. Regardez *Deployments*. |
-
-### C. Sur un nouveau site
-
-Suivez le [§ 1](#1-installer-sur-un-nouveau-site) pour brancher le CMS, puis le [§ 2](#2-adapter-au-design-du-site) pour l'adapter au design, et enfin les étapes B ci-dessus.
+| **Astro ≥ 7** | Site Astro existant ou nouveau (`npm create astro@latest`) |
+| **Node ≥ 22.18** | Vérifié au démarrage |
+| **Adapter serveur** | `@astrojs/vercel` en général — requis pour les routes d'admin |
+| **Repo GitHub pour le site** | Vercel déploie depuis GitHub ; la publication CMS y commite |
+| **`giotti-cms` comme submodule** | Voir § 1.1 — Vercel clone les submodules publics automatiquement |
 
 ---
 
-## 1. Installer sur un nouveau site
+## Intégrer le CMS sur un nouveau site
 
-Prérequis : Astro ≥ 7, Node ≥ 22.18, un adapter serveur (`@astrojs/vercel` en général).
-
-### 1.1 Ajouter le paquet
-
-Le paquet est un dépôt git indépendant. On l'intègre comme sous-module dans chaque site :
+### Étape 1 — Ajouter le submodule
 
 ```bash
 git submodule add https://github.com/thomasGiotti/giotti-cms.git packages/giotti-cms
 ```
 
-Puis dans `package.json` du site :
+Dans `package.json` du site :
 
 ```jsonc
-// package.json du site
 {
   "workspaces": ["packages/*"],
   "scripts": { "cms:hash": "node packages/giotti-cms/bin/hash-password.mjs" },
@@ -109,18 +49,7 @@ npm install @astrojs/vercel @astrojs/react react react-dom
 npm install
 ```
 
-**Mettre à jour le CMS** dans un site existant :
-
-```bash
-git submodule update --remote packages/giotti-cms
-git add packages/giotti-cms && git commit -m "chore: update giotti-cms"
-```
-
-**Vercel** : avec un dépôt `giotti-cms` public, les sous-modules sont clonés automatiquement. Avec un dépôt privé, activez *Clone submodules* dans les settings du projet Vercel et ajoutez la clé de déploiement fournie au dépôt `giotti-cms`.
-
-`@astrojs/react` est ajouté automatiquement par le CMS si le site ne l'a pas déjà dans ses intégrations.
-
-### 1.2 `astro.config.mjs`
+### Étape 2 — `astro.config.mjs`
 
 ```js
 import { defineConfig } from "astro/config";
@@ -129,23 +58,21 @@ import giottiCms from "@giotti/cms";
 
 export default defineConfig({
   site: "https://exemple.fr",
-  adapter: vercel(), // les pages publiques restent prérendues
+  adapter: vercel(),
   integrations: [
     giottiCms({
       pages: {
         accueil: { label: "Accueil", file: "src/content/pages/accueil.json", url: "/" },
+        // autres pages…
       },
-      // Facultatif, voir § 2 :
-      // blocks: "./src/cms/blocks.ts",
-      // layout: "./src/layouts/Canvas.astro",
-      // frame: "./src/cms/frame/Frame.tsx",
-      // editorStyles: "./src/cms/editor.css",
+      // options avancées — voir § 2 :
+      // blocks, layout, frame, editorStyles, data, locales, pdf…
     }),
   ],
 });
 ```
 
-### 1.3 Collection de contenu (`src/content.config.ts`)
+### Étape 3 — Collection de contenu (`src/content.config.ts`)
 
 ```ts
 import { defineCollection } from "astro:content";
@@ -160,20 +87,18 @@ const pages = defineCollection({
 export const collections = { pages };
 ```
 
-### 1.4 Premier contenu (`src/content/pages/accueil.json`)
+### Étape 4 — Premier fichier de contenu (`src/content/pages/accueil.json`)
 
 ```json
 {
-  "meta": { "title": "Accueil", "description": "Description pour les moteurs de recherche." },
+  "meta": { "title": "Accueil", "description": "Description SEO." },
   "blocks": [
     { "id": "hero000001", "type": "hero", "data": { "title": "Bienvenue" } }
   ]
 }
 ```
 
-L'`id` d'un bloc fait 6 à 24 caractères, en minuscules et chiffres. Les blocs ajoutés depuis l'éditeur reçoivent un `id` automatiquement.
-
-### 1.5 La page publique (`src/pages/index.astro`)
+### Étape 5 — Page publique (`src/pages/index.astro`)
 
 ```astro
 ---
@@ -186,24 +111,74 @@ import page from "../content/pages/accueil.json";
 </Base>
 ```
 
-`BlocksRenderer` valide la page au build : un contenu invalide ou une image introuvable **fait échouer le build**, ce qui évite de déployer un site cassé.
-
-### 1.6 Tester
+### Étape 6 — Tester en local
 
 ```bash
-npm run dev            # http://localhost:4321/admin → admin / admin
+npm run dev    # http://localhost:4321/admin → identifiants : admin / admin
 ```
 
 En local, sans variables d'environnement :
-- les identifiants sont `admin` / `admin`, acceptés **uniquement sur localhost** (refusés via un tunnel ngrok, par exemple) ;
+- `admin` / `admin` sont acceptés **uniquement sur localhost** (bloqués via ngrok ou tunnel) ;
 - « Publier » écrit directement dans les fichiers du projet, sans GitHub ;
-- les sessions sont perdues à chaque redémarrage du serveur.
+- les sessions sont perdues au redémarrage du serveur.
 
-Pour tester la publication GitHub en local, renseignez `GITHUB_TOKEN`, `GITHUB_REPO` et `CMS_BRANCH` dans `.env`, de préférence sur une branche de test.
+### Étape 7 — Mettre en ligne
+
+Une fois le code poussé sur `main` :
+
+1. **Hash du mot de passe** :
+   ```bash
+   npm run cms:hash    # → ADMIN_PASSWORD_HASH=scrypt:…
+   ```
+2. **Secret de session** :
+   ```bash
+   openssl rand -base64 48    # → SESSION_SECRET
+   ```
+3. **Token GitHub** : fine-grained, limité au repo du site, permission *Contents : Read and write* uniquement ([§ 2.2](#22-créer-le-token-github)).
+4. **Projet Vercel** : *Add New → Project*, importez le repo. Astro est détecté automatiquement.
+5. **Variables d'environnement** dans *Settings → Environment Variables*, **Production uniquement** :
+
+   | Variable | Valeur | Sensible |
+   | --- | --- | --- |
+   | `ADMIN_USER` | identifiant admin, ex. `marie` | |
+   | `ADMIN_PASSWORD_HASH` | résultat de l'étape 1 | ✓ |
+   | `SESSION_SECRET` | résultat de l'étape 2 | ✓ |
+   | `GITHUB_TOKEN` | token de l'étape 3 | ✓ |
+   | `GITHUB_REPO` | `proprietaire/repo`, ex. `thomasGiotti/mon-site` | |
+   | `CMS_BRANCH` | branche de production, ex. `main` | |
+
+6. **Redéployer** : *Deployments → Redeploy*. Si une variable manque, le build échoue en indiquant laquelle.
+7. **Pare-feu** : ajouter la règle de limitation de requêtes ([docs/securite.md](docs/securite.md#2-limitation-de-requêtes)).
+8. **Vérifier** : ouvrir `https://<site>/admin`, modifier un texte, publier → un commit doit apparaître sur GitHub et le site se mettre à jour en 1-2 minutes.
 
 ---
 
-## 2. Adapter au design du site
+## Mettre à jour le CMS dans un site existant
+
+```bash
+git submodule update --remote packages/giotti-cms
+git add packages/giotti-cms && git commit -m "chore: update giotti-cms" && git push
+```
+
+Vercel redéploie automatiquement.
+
+---
+
+## Dépannage
+
+| Symptôme | Cause probable |
+| --- | --- |
+| Build Vercel échoue : « Configuration CMS invalide » | Variable manquante ou trop faible — le message indique laquelle |
+| `/admin` répond 503 « CMS indisponible » | Variables absentes pour cet environnement (Preview), ou redéploiement manquant après ajout |
+| « Identifiant ou mot de passe incorrect » | Hash ne correspond pas — régénérer avec `npm run cms:hash`, recoller en entier |
+| Éditeur ne s'ouvre pas / publication échoue | Token expiré, mauvaise permission, `GITHUB_REPO` ou `CMS_BRANCH` incorrect, branche protégée — voir logs Vercel (filtre `giotti-cms`) |
+| « Le contenu a été modifié entre-temps » | Publication concurrente — recharger la page, le brouillon est proposé à la restauration |
+| Publication OK mais site inchangé | Déploiement Vercel en cours ou échoué — vérifier *Deployments* |
+| Build échoue après `git submodule update` | Changement de schéma incompatible avec le contenu existant — vérifier les fichiers JSON signalés |
+
+---
+
+## 1. Adapter au design du site
 
 ### Options de `giottiCms({...})`
 
@@ -385,14 +360,14 @@ Quand un formulaire ne suffit pas (Kalon Nodoz : l'outil de plaquette, avec son 
 
 ---
 
-## 3. Variables d'environnement
+## 2. Variables d'environnement
 
 | Variable | Exemple | Rôle |
 | --- | --- | --- |
 | `ADMIN_USER` | `marie` | Identifiant de connexion : 1 à 64 caractères parmi lettres, chiffres, `. _ @ -`. |
-| `ADMIN_PASSWORD_HASH` | `scrypt:32768:8:1:…` | Hash du mot de passe ([§ 3.1](#31-générer-le-hash-du-mot-de-passe)). **Jamais le mot de passe en clair.** |
+| `ADMIN_PASSWORD_HASH` | `scrypt:32768:8:1:…` | Hash du mot de passe ([§ 2.1](#21-générer-le-hash-du-mot-de-passe)). **Jamais le mot de passe en clair.** |
 | `SESSION_SECRET` | 64 caractères aléatoires | Chiffre et signe les cookies de session. Au moins 32 caractères variés. |
-| `GITHUB_TOKEN` | `github_pat_…` | Token fine-grained ([§ 3.2](#32-créer-le-token-github)). |
+| `GITHUB_TOKEN` | `github_pat_…` | Token fine-grained ([§ 2.2](#22-créer-le-token-github)). |
 | `GITHUB_REPO` | `giotti-studio/site-client` | Dépôt dans lequel les publications sont commitées. |
 | `CMS_BRANCH` | `main` | Branche sur laquelle chaque publication est commitée. C'est normalement la branche de production de Vercel. |
 
@@ -408,7 +383,7 @@ Générer le secret de session :
 openssl rand -base64 48
 ```
 
-### 3.1 Générer le hash du mot de passe
+### 2.1 Générer le hash du mot de passe
 
 ```bash
 npm run cms:hash
@@ -422,7 +397,7 @@ npm run cms:hash
 - Copiez la ligne affichée dans Vercel. Ne la mettez jamais dans un fichier commité. Le mot de passe en clair, lui, n'est stocké nulle part.
 - Pour changer de mot de passe, régénérez le hash, remplacez la variable et redéployez.
 
-### 3.2 Créer le token GitHub
+### 2.2 Créer le token GitHub
 
 Allez dans GitHub → *Settings* → *Developer settings* → *Personal access tokens* → **Fine-grained tokens** → *Generate new token*, puis remplissez :
 
@@ -441,7 +416,7 @@ Allez dans GitHub → *Settings* → *Developer settings* → *Personal access t
 - **Organisation GitHub** : elle peut exiger l'approbation des tokens fine-grained par un administrateur.
 - **Token compromis** : révoquez-le immédiatement sur GitHub, puis créez-en un nouveau. Le token ne quitte jamais le serveur : il n'est envoyé ni au navigateur, ni dans les journaux.
 
-### 3.3 Configurer Vercel
+### 2.3 Configurer Vercel
 
 Allez dans *Project → Settings → Environment Variables* :
 
@@ -457,7 +432,7 @@ Ensuite, configurez la limitation de requêtes du pare-feu : voir [docs/securite
 
 ---
 
-## 4. Fonctionnement et limites
+## 3. Fonctionnement et limites
 
 - **Brouillon** : il reste dans le navigateur (localStorage, et IndexedDB pour les images) jusqu'à « Publier ». Il survit à un rechargement, mais pas à un changement d'appareil.
 - **Publication**
@@ -476,7 +451,7 @@ Ensuite, configurez la limitation de requêtes du pare-feu : voir [docs/securite
 - **Session** : elle dure 8 heures. Si elle expire, le brouillon est conservé : on se reconnecte puis on publie.
 - **Images orphelines** : une image remplacée reste dans le dépôt. On peut les supprimer de temps en temps à la main, après avoir vérifié avec `grep` qu'elles ne sont plus référencées dans `src/content/`.
 
-## 5. Développer le CMS
+## 4. Développer le CMS
 
 ```bash
 npm test        # tests unitaires (sécurité des chemins, auth, validation, envois d'images, éditeur)
